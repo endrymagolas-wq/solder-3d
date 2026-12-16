@@ -1,0 +1,126 @@
+{
+  "type": "object",
+  "properties": {
+    "task": {
+      "type": "string"
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "need_views"
+      ]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "missing": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "parts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "shape": {
+            "type": "string",
+            "enum": [
+              "box",
+              "cylinder",
+              "ring",
+              "frustum",
+              "ball",
+              "prism",
+              "lathe",
+              "wire"
+            ]
+          },
+          "color": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string",
+            "enum": [
+              "visible",
+              "partial",
+              "estimate"
+            ]
+          },
+          "views": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "center": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "rotation": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "size": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "holes": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "copies": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "shape",
+          "color",
+          "evidence",
+          "views",
+          "center",
+          "rotation",
+          "size",
+          "points",
+          "holes",
+          "copies"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "task",
+    "decision",
+    "summary",
+    "missing",
+    "parts"
+  ],
+  "additionalProperties": false
+}

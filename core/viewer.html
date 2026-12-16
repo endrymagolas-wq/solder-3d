@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Solder 3D · Draft viewer</title>
+<style>
+*{box-sizing:border-box} body{margin:0;color:#163040;background:#edf2f4;font:15px system-ui}
+canvas{width:100vw;height:100dvh;display:block;touch-action:none;cursor:grab}
+header,footer{position:absolute;left:5vw;right:5vw;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{top:5vh} footer{bottom:5vh} b{font-size:22px;letter-spacing:-.7px}
+button{color:inherit;font:inherit;background:white;border:1px solid #bacdd5;padding:9px 15px;border-radius:8px;cursor:pointer}
+button:hover,button:focus{background:#14394e;color:white} small{font-size:14px} span{color:#526971}
+</style>
+<header><b>Solder 3D</b><span id="status">WebGL 2 required</span></header>
+<canvas aria-label="3D draft. Drag to rotate and scroll to zoom."></canvas>
+<footer><button id="home">Reset</button><button id="topview">Top</button><button id="front">Front</button><small>Drag to orbit · Scroll to zoom</small></footer>
+<script>
+'use strict';
+// This viewer only consumes the GLB layout produced by the bundled compiler.
+const bytes = Uint8Array.from(atob('__MODEL__'), c => c.charCodeAt(0));
+const length = new DataView(bytes.buffer).getUint32(12,true);
+const doc = JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+length)));
+const canvas = document.querySelector('canvas');
+const gl = canvas.getContext('webgl2',{antialias:true});
+if (!gl) throw Error('WebGL 2 unavailable');
+const program = gl.createProgram();
+function shader(type,code) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s,code);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+  gl.attachShader(program,s);
+}
+shader(gl.VERTEX_SHADER,`#version 300 es
+layout(location=0) in vec3 position;
+uniform vec2 angle;
+uniform vec3 scale;
+out vec3 view;
+void main(){
+  vec2 c=cos(angle), s=sin(angle);
+  vec3 p=position;
+  p.xz=mat2(c.x,s.x,-s.x,c.x)*p.xz;
+  p.yz=mat2(c.y,s.y,-s.y,c.y)*p.yz;
+  view=p;
+  gl_Position=vec4(p*scale,1.);
+}`);
+shader(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;
+uniform vec3 color;
+in vec3 view;
+out vec4 result;
+void main(){
+  vec3 n=normalize(cross(dFdx(view),dFdy(view)));
+  vec3 light=normalize(vec3(-.5,.75,.55));
+  float diffuse=.57+.46*max(0.,dot(n,light));
+  float spec=.13*pow(max(0.,dot(n,normalize(light+vec3(0.,0.,1.)))),36.);
+  result=vec4(color*diffuse+spec,1.);
+}`);
+gl.linkProgram(program);
+if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+gl.useProgram(program);
+gl.enable(gl.DEPTH_TEST);
+gl.clearColor(.93,.95,.96,1);
+function upload(i,target) {
+  const a=doc.accessors[i], v=doc.bufferViews[a.bufferView], offset=28+length+v.byteOffset;
+  gl.bindBuffer(target,gl.createBuffer());
+  gl.bufferData(target,bytes.subarray(offset,offset+v.byteLength),gl.STATIC_DRAW);
+  return a;
+}
+let radius=0;
+const parts=doc.nodes.map(node=>{
+  const part=doc.meshes[node.mesh].primitives[0];
+  const vao=gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const pos=upload(part.attributes.POSITION,gl.ARRAY_BUFFER);
+  radius=Math.max(radius,Math.hypot(...pos.max.map((x,i)=>Math.max(Math.abs(x),Math.abs(pos.min[i])))));
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
+  const {count}=upload(part.indices,gl.ELEMENT_ARRAY_BUFFER);
+  const rgb=node.extras.swatch.slice(1).match(/../g).map(x=>parseInt(x,16)/255);
+  return {vao,count,rgb};
+});
+const u=name=>gl.getUniformLocation(program,name);
+const angles=u('angle'), scale=u('scale'), color=u('color');
+let yaw=.48, pitch=.6, zoom=1, drag=null;
+function draw(){
+  const ratio=Math.min(2,devicePixelRatio);
+  const w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio);
+  if(canvas.width!==w || canvas.height!==h){canvas.width=w;canvas.height=h}
+  gl.viewport(0,0,w,h);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const k=.77*Math.min(w,h)*zoom/radius;
+  gl.uniform3f(scale,k/w,k/h,-.85/radius);
+  gl.uniform2f(angles,yaw,pitch);
+  for(const p of parts){
+    gl.bindVertexArray(p.vao);
+    gl.uniform3fv(color,p.rgb);
+    gl.drawElements(gl.TRIANGLES,p.count,gl.UNSIGNED_INT,0);
+  }
+}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]};
+canvas.onlostpointercapture=()=>drag=null;
+canvas.onpointermove=e=>{
+  if(!drag)return;
+  yaw-=(e.clientX-drag[0])*.01; pitch+=(e.clientY-drag[1])*.01;
+  drag=[e.clientX,e.clientY];draw();
+};
+canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.25,Math.min(6,zoom*Math.exp(-e.deltaY*.001)));draw()};
+for(const [id,a,b] of [['home',.48,.6],['front',0,0],['topview',0,Math.PI/2]]){
+  document.getElementById(id).onclick=()=>{yaw=a;pitch=b;zoom=1;draw()};
+}
+window.onresize=draw;
+draw();
+document.getElementById('status').textContent='Unverified draft · '+parts.length+' parts · '+doc.scenes[0].extras.scale+' scale';
+</script></html>

@@ -1,0 +1,6 @@
+cadquery-ocp-novtk>=7.9.3.1.1,<7.10
+numpy>=2.2,<3
+trimesh>=4.9,<6
+pillow>=11.3,<14
+scipy>=1.15,<2
+opencv-python-headless>=4.11,<6

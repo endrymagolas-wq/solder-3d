@@ -1,0 +1,98 @@
+{
+  "task": "00000000-0000-4000-8000-000000000001",
+  "decision": "draft",
+  "summary": "Plate with four corner openings and a shared central bore through the raised ring.",
+  "missing": [
+    "Only the 64 mm span is given. Other dimensions are estimated from projections."
+  ],
+  "parts": [
+    {
+      "name": "Base plate",
+      "shape": "box",
+      "color": "#407DB8",
+      "evidence": "visible",
+      "views": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "center": [
+        0,
+        0,
+        3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        64,
+        36,
+        6
+      ],
+      "points": [],
+      "holes": [
+        [
+          -24,
+          -11,
+          6
+        ],
+        [
+          -24,
+          11,
+          6
+        ],
+        [
+          24,
+          -11,
+          6
+        ],
+        [
+          24,
+          11,
+          6
+        ],
+        [
+          0,
+          0,
+          10
+        ]
+      ],
+      "copies": 1
+    },
+    {
+      "name": "Raised ring",
+      "shape": "ring",
+      "color": "#B3B7C0",
+      "evidence": "visible",
+      "views": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "center": [
+        0,
+        0,
+        10
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        20,
+        10,
+        8
+      ],
+      "points": [],
+      "holes": [],
+      "copies": 1
+    }
+  ]
+}
